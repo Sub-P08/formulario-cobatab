@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>COBATAB – Formulario de Elección</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --rojo: #9B1B30;
+    --oro: #C8972A;
+    --azul: #1a3a5c;
+    --verde: #1a7a4a;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Nunito', sans-serif;
+    min-height: 100vh;
+    background: linear-gradient(135deg, #0d1b2a 0%, #1a3a5c 40%, #9B1B30 100%);
+    background-attachment: fixed;
+    overflow-x: hidden;
+  }
+
+  .particles { position: fixed; top:0; left:0; width:100%; height:100%; pointer-events:none; z-index:0; overflow:hidden; }
+  .particle { position:absolute; border-radius:50%; opacity:0.1; animation: float linear infinite; }
+  @keyframes float {
+    0%   { transform: translateY(100vh) rotate(0deg);   opacity:0; }
+    10%  { opacity:0.1; }
+    90%  { opacity:0.1; }
+    100% { transform: translateY(-120px) rotate(720deg); opacity:0; }
+  }
+
+  .wrapper { position:relative; z-index:1; min-height:100vh; display:flex; flex-direction:column; align-items:center; padding:20px 16px 60px; }
+
+  /* ── SCREENS ── */
+  .screen { display:none; width:100%; max-width:520px; }
+  .screen.active { display:flex; flex-direction:column; align-items:center; }
+  #screen-portada.active { justify-content:center; min-height:92vh; }
+  #screen-exito.active   { justify-content:center; min-height:85vh; }
+
+  @keyframes fadeUp { from { opacity:0; transform:translateY(24px); } to { opacity:1; transform:translateY(0); } }
+  .screen.active { animation: fadeUp .55s ease both; }
+
+  /* ── CARD BASE ── */
+  .card {
+    background: rgba(255,255,255,0.07);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border: 1px solid rgba(255,255,255,0.13);
+    border-radius: 26px;
+    padding: 44px 36px 40px;
+    width: 100%;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.35);
+  }
+
+  /* ── PORTADA ── */
+  .logo { width:260px; max-width:88%; display:block; margin:0 auto 26px; filter: drop-shadow(0 4px 18px rgba(200,151,42,.45)); }
+
+  .badge {
+    display:inline-block;
+    background: linear-gradient(135deg, var(--oro), #e8c14a);
+    color:#1a1a1a; font-size:.72rem; font-weight:800;
+    letter-spacing:1.8px; text-transform:uppercase;
+    padding:5px 18px; border-radius:100px; margin-bottom:14px;
+  }
+
+  .portada-titulo { font-size:1.9rem; font-weight:900; color:#fff; line-height:1.15; margin-bottom:8px; text-align:center; }
+  .portada-sub    { color:rgba(255,255,255,.7); font-size:.95rem; font-weight:600; margin-bottom:28px; text-align:center; line-height:1.5; }
+  .divider        { width:56px; height:3px; background:linear-gradient(to right,var(--rojo),var(--oro)); border-radius:3px; margin:0 auto 26px; }
+
+  /* ── INPUT ── */
+  .lbl { display:block; color:rgba(255,255,255,.9); font-size:.83rem; font-weight:700; margin-bottom:7px; letter-spacing:.4px; }
+  .lbl span { color:var(--oro); }
+
+  .mat-input {
+    width:100%; padding:15px 18px;
+    font-family:'Nunito',sans-serif; font-size:1.05rem; font-weight:700; letter-spacing:1px;
+    background:rgba(255,255,255,.09); border:2px solid rgba(255,255,255,.18);
+    border-radius:13px; color:#fff; outline:none;
+    transition: border-color .25s, box-shadow .25s;
+    -webkit-appearance:none; appearance:none;
+    text-transform:uppercase;
+  }
+  .mat-input::placeholder { color:rgba(255,255,255,.3); font-weight:400; letter-spacing:0; text-transform:none; }
+  .mat-input:focus { border-color:var(--oro); box-shadow:0 0 0 4px rgba(200,151,42,.15); background:rgba(255,255,255,.13); }
+
+  .msg-error { color:#ff6b6b; font-size:.8rem; font-weight:700; margin-top:6px; display:none; }
+  .msg-error.show { display:block; }
+
+  /* ── PREVIEW ALUMNO ── */
+  .alumno-preview {
+    background:rgba(255,255,255,.07); border:1px solid rgba(200,151,42,.35);
+    border-radius:13px; padding:14px 18px; margin:14px 0; display:none;
+  }
+  .alumno-preview.show { display:block; animation:fadeUp .35s ease both; }
+  .prev-nombre { color:var(--oro); font-size:.97rem; font-weight:800; margin-bottom:8px; line-height:1.3; }
+  .chips { display:flex; gap:7px; flex-wrap:wrap; }
+  .chip {
+    background:rgba(255,255,255,.09); border:1px solid rgba(255,255,255,.18);
+    border-radius:100px; padding:3px 11px; font-size:.74rem; font-weight:700;
+    color:rgba(255,255,255,.85); display:flex; align-items:center; gap:4px;
+  }
+  .chip-prom { background:rgba(26,122,74,.28); border-color:rgba(26,122,74,.5); color:#6effa8; }
+
+  /* ── BOTONES ── */
+  .btn {
+    width:100%; padding:16px 22px; margin-top:6px;
+    font-family:'Nunito',sans-serif; font-size:1rem; font-weight:800;
+    color:#fff; border:none; border-radius:13px; cursor:pointer;
+    transition: transform .2s, box-shadow .2s, opacity .2s;
+    display:flex; align-items:center; justify-content:center; gap:9px;
+    -webkit-tap-highlight-color:transparent;
+    touch-action:manipulation; -webkit-appearance:none; appearance:none;
+  }
+  .btn-rojo { background:linear-gradient(135deg,var(--rojo),#c0392b); box-shadow:0 6px 22px rgba(155,27,48,.4); }
+  .btn:active { transform:scale(.97); }
+  .btn:disabled { opacity:.4; cursor:not-allowed; transform:none !important; }
+
+  /* ── FORM SCREEN ── */
+  #screen-form { max-width:600px; }
+  .form-header {
+    background:rgba(255,255,255,.07); backdrop-filter:blur(18px); -webkit-backdrop-filter:blur(18px);
+    border:1px solid rgba(255,255,255,.12); border-radius:20px;
+    padding:20px 24px; margin-bottom:18px; display:flex; align-items:center; gap:16px; width:100%;
+  }
+  .form-logo { width:80px; flex-shrink:0; }
+  .form-nombre { color:var(--oro); font-size:.97rem; font-weight:800; margin-bottom:7px; }
+
+  .tipo-badge {
+    display:inline-flex; align-items:center; gap:6px;
+    padding:6px 15px; border-radius:100px; font-size:.77rem; font-weight:800;
+    letter-spacing:.5px; text-transform:uppercase; margin-bottom:14px;
+  }
+  .tipo-series       { background:linear-gradient(135deg,var(--azul),#2c5f8a); color:#fff; border:1px solid rgba(255,255,255,.2); }
+  .tipo-capacitacion { background:linear-gradient(135deg,var(--verde),#279960); color:#fff; border:1px solid rgba(255,255,255,.2); }
+
+  .instruccion {
+    background:rgba(200,151,42,.1); border:1px solid rgba(200,151,42,.3);
+    border-radius:11px; padding:11px 15px; margin-bottom:16px;
+    color:rgba(255,255,255,.8); font-size:.81rem; font-weight:600; line-height:1.5;
+    display:flex; gap:8px; align-items:flex-start; width:100%;
+  }
+
+  .progreso { display:flex; gap:7px; margin-bottom:18px; width:100%; }
+  .prog-item { flex:1; height:6px; border-radius:6px; background:rgba(255,255,255,.1); transition:background .3s; }
+  .prog-item.p1 { background:linear-gradient(to right,#C8972A,#e8c14a); }
+  .prog-item.p2 { background:linear-gradient(to right,#a0a0a0,#d0d0d0); }
+  .prog-item.p3 { background:linear-gradient(to right,#cd7f32,#e8a050); }
+
+  .sec-titulo { color:#fff; font-size:1.2rem; font-weight:800; margin-bottom:4px; width:100%; }
+  .sec-desc   { color:rgba(255,255,255,.55); font-size:.82rem; font-weight:600; margin-bottom:16px; width:100%; }
+
+  /* ── OPCIONES ── */
+  .opciones { display:flex; flex-direction:column; gap:10px; margin-bottom:24px; width:100%; }
+
+  .opcion {
+    background:rgba(255,255,255,.07); border:2px solid rgba(255,255,255,.1);
+    border-radius:15px; padding:15px 16px; cursor:pointer;
+    display:flex; align-items:center; gap:13px;
+    transition: background .2s, border-color .2s, transform .15s;
+    -webkit-tap-highlight-color:transparent; touch-action:manipulation;
+    user-select:none; -webkit-user-select:none;
+  }
+  .opcion:active { transform:scale(.98); }
+  .opcion.r1 { background:linear-gradient(135deg,rgba(200,151,42,.22),rgba(200,151,42,.07)); border-color:var(--oro); box-shadow:0 4px 18px rgba(200,151,42,.2); }
+  .opcion.r2 { background:linear-gradient(135deg,rgba(255,255,255,.13),rgba(255,255,255,.05)); border-color:rgba(200,200,200,.4); }
+  .opcion.r3 { background:linear-gradient(135deg,rgba(205,127,50,.2),rgba(205,127,50,.05)); border-color:rgba(205,127,50,.5); }
+
+  .rank-badge {
+    width:42px; height:42px; border-radius:11px; flex-shrink:0;
+    display:flex; align-items:center; justify-content:center;
+    font-size:1rem; font-weight:900; transition:all .2s;
+  }
+  .rb-empty { background:rgba(255,255,255,.06); color:rgba(255,255,255,.3); border:2px dashed rgba(255,255,255,.2); font-size:1.3rem; }
+  .rb-1 { background:linear-gradient(135deg,#C8972A,#e8c14a); color:#1a1a1a; font-size:1.35rem; }
+  .rb-2 { background:linear-gradient(135deg,#a0a0a0,#d0d0d0); color:#1a1a1a; font-size:1.35rem; }
+  .rb-3 { background:linear-gradient(135deg,#cd7f32,#e8a050); color:#1a1a1a; font-size:1.35rem; }
+
+  .op-icon { font-size:1.7rem; width:36px; text-align:center; flex-shrink:0; }
+  .op-nombre { color:#fff; font-size:.92rem; font-weight:700; line-height:1.3; }
+  .op-desc   { color:rgba(255,255,255,.5); font-size:.73rem; font-weight:600; margin-top:2px; }
+
+  /* ── ÉXITO ── */
+  .exito-icon   { font-size:4.5rem; margin-bottom:14px; text-align:center; animation:bounceIn .55s cubic-bezier(.36,.07,.19,.97) both; }
+  @keyframes bounceIn { 0%{transform:scale(0)} 60%{transform:scale(1.15)} 100%{transform:scale(1)} }
+  .exito-titulo { color:var(--oro); font-size:1.7rem; font-weight:900; margin-bottom:8px; text-align:center; }
+  .exito-msg    { color:rgba(255,255,255,.7); font-size:.95rem; font-weight:600; margin-bottom:24px; text-align:center; line-height:1.6; }
+  .exito-resumen { background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.1); border-radius:14px; padding:18px; margin-bottom:20px; width:100%; }
+  .exito-res-titulo { color:rgba(255,255,255,.5); font-size:.72rem; font-weight:800; letter-spacing:1.5px; text-transform:uppercase; margin-bottom:10px; }
+  .exito-item { display:flex; align-items:center; gap:10px; padding:8px 0; border-bottom:1px solid rgba(255,255,255,.06); color:#fff; font-size:.88rem; font-weight:600; }
+  .exito-item:last-child { border-bottom:none; }
+  .exito-rank { font-size:1.15rem; }
+
+  .footer { margin-top:28px; color:rgba(255,255,255,.28); font-size:.73rem; font-weight:600; letter-spacing:1px; text-align:center; }
+
+  @media(max-width:420px) {
+    .card { padding:32px 20px 28px; }
+    .portada-titulo { font-size:1.6rem; }
+    .form-header { flex-direction:column; text-align:center; }
+    .chips { justify-content:center; }
+  }
+</style>
+</head>
+<body>
+
+<div class="particles" id="particles"></div>
+
+<div class="wrapper">
+
+  <!-- PORTADA -->
+  <div id="screen-portada" class="screen active">
+    <div class="card" style="text-align:center;">
+      <img id="logo-img" class="logo" alt="COBATAB">
+      <div class="badge" id="badge-turno">🌙 Turno Vespertino · Semestre 2026B</div>
+      <h1 class="portada-titulo">Elección de<br>Series y Capacitaciones</h1>
+      <p class="portada-sub">Colegio de Bachilleres de Tabasco<br>Ingresa tu matrícula para comenzar</p>
+      <div class="divider"></div>
+
+      <label class="lbl" for="mat-input">Matrícula <span>*</span></label>
+      <input type="text" id="mat-input" class="mat-input" placeholder="Ej. 26A0190036" maxlength="14" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false">
+      <div class="msg-error" id="mat-error"></div>
+
+      <div class="alumno-preview" id="alumno-preview">
+        <div class="prev-nombre" id="prev-nombre"></div>
+        <div class="chips">
+          <div class="chip">📚 <span id="prev-semestre"></span></div>
+          <div class="chip">🏫 Grupo <span id="prev-grupo"></span></div>
+          <div class="chip chip-prom">⭐ Promedio: <span id="prev-promedio"></span></div>
+        </div>
+      </div>
+
+      <button class="btn btn-rojo" id="btn-continuar" disabled>
+        Continuar al formulario &nbsp;→
+      </button>
+    </div>
+    <div class="footer">COBATAB · Sistema de Selección Académica</div>
+  </div>
+
+  <!-- FORMULARIO -->
+  <div id="screen-form" class="screen" style="max-width:600px;">
+    <div class="form-header">
+      <img id="logo-form" class="form-logo" alt="COBATAB">
+      <div>
+        <div class="form-nombre" id="form-nombre"></div>
+        <div class="chips">
+          <div class="chip">📚 <span id="form-semestre"></span></div>
+          <div class="chip">🏫 Grupo <span id="form-grupo"></span></div>
+          <div class="chip chip-prom">⭐ <span id="form-promedio"></span></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="tipo-badge-wrap"></div>
+    <div class="instruccion">💡 <span id="instruccion-txt"></span></div>
+    <div class="progreso" id="progreso">
+      <div class="prog-item" id="p0"></div>
+      <div class="prog-item" id="p1"></div>
+      <div class="prog-item" id="p2"></div>
+    </div>
+    <div class="sec-titulo" id="sec-titulo"></div>
+    <div class="sec-desc">Toca cada opción para asignarle un lugar (1°, 2°, 3°)</div>
+    <div class="opciones" id="opciones"></div>
+
+    <button class="btn btn-rojo" id="btn-enviar" disabled>📨 Enviar mi elección</button>
+  </div>
+
+  <!-- ÉXITO -->
+  <div id="screen-exito" class="screen">
+    <div class="card">
+      <div class="exito-icon">🎉</div>
+      <div class="exito-titulo">¡Listo, <span id="exito-nombre"></span>!</div>
+      <div class="exito-msg">Tu elección fue registrada correctamente.<br>¡Mucho éxito en tu trayectoria académica!</div>
+      <div class="exito-resumen">
+        <div class="exito-res-titulo" id="exito-tipo"></div>
+        <div id="exito-items"></div>
+      </div>
+      <div style="color:rgba(255,255,255,.4);font-size:.8rem;font-weight:600;line-height:1.6;text-align:center;">
+        Puedes cerrar esta ventana.<br>Gracias por participar.
+      </div>
+    </div>
+    <div class="footer">COBATAB · Sistema de Selección Académica</div>
+  </div>
+
+</div><!-- wrapper -->
+
+<script>
+// ── DATOS ──────────────────────────────────────────────────────
+const ALUMNOS = {"26A0190036": {"nombre": "Divina del Carmen Aguilar Aguilar", "semestre": "Segundo", "grupo": "A", "promedio": "9.29"}, "26A0190037": {"nombre": "Jesús Santiago Aguilar Aguilar", "semestre": "Segundo", "grupo": "A", "promedio": "8.93"}, "26A0190038": {"nombre": "Jade Cristel Aguilar Chávez", "semestre": "Segundo", "grupo": "A", "promedio": "9.64"}, "26A0190039": {"nombre": "Yamileth Guadalupe Aguilar González", "semestre": "Segundo", "grupo": "A", "promedio": "8.93"}, "26A0190030": {"nombre": "Suhey Anahi Almeida Solís", "semestre": "Segundo", "grupo": "A", "promedio": "8.93"}, "26A0190028": {"nombre": "Escarlet Alvarado de la Cruz", "semestre": "Segundo", "grupo": "A", "promedio": "7.93"}, "26A0190029": {"nombre": "Delmi Xiomara Álvarez Saury", "semestre": "Segundo", "grupo": "A", "promedio": "9.36"}, "26A0190033": {"nombre": "Keyla Guadalupe Arcos Aguilar", "semestre": "Segundo", "grupo": "A", "promedio": "9.5"}, "26A0190271": {"nombre": "Brandon Omar Balam Cruz", "semestre": "Segundo", "grupo": "A", "promedio": "8.57"}, "26A0190040": {"nombre": "Emmanuel de Jesús Ballina Álvaro", "semestre": "Segundo", "grupo": "A", "promedio": "9.29"}, "26A0190042": {"nombre": "María Guadalupe Bernat Gil", "semestre": "Segundo", "grupo": "A", "promedio": "9.14"}, "26A0190044": {"nombre": "Edwin Alexander Cabrera Aguirre", "semestre": "Segundo", "grupo": "A", "promedio": "8.57"}, "26A0190052": {"nombre": "Julio César Cabrera López", "semestre": "Segundo", "grupo": "A", "promedio": "8.64"}, "25A0190192": {"nombre": "Kevin Gustavo Calderón Muñoz", "semestre": "Segundo", "grupo": "A", "promedio": "7.43"}, "26A0190056": {"nombre": "Guadalupe de Jesús Calderón Torrez", "semestre": "Segundo", "grupo": "A", "promedio": "8.57"}, "26A0190047": {"nombre": "Marianela Guadalupe Camas Cruz", "semestre": "Segundo", "grupo": "A", "promedio": "7.71"}, "26A0190049": {"nombre": "Samantha Ademari Cambrano Hernández", "semestre": "Segundo", "grupo": "A", "promedio": "9.43"}, "26A0190053": {"nombre": "Joaquín Alberto Campos Meléndrez", "semestre": "Segundo", "grupo": "A", "promedio": "8.5"}, "26A0190048": {"nombre": "Jesús Humberto Canepa Gómez", "semestre": "Segundo", "grupo": "A", "promedio": "9.71"}, "26A0190050": {"nombre": "Susana Janey Canepa Hernández", "semestre": "Segundo", "grupo": "A", "promedio": "8.43"}, "26A0190045": {"nombre": "Nina Abigail Castán Arcos", "semestre": "Segundo", "grupo": "A", "promedio": "9.07"}, "26A0190046": {"nombre": "Guillermo Feliciano Castillo Cruz", "semestre": "Segundo", "grupo": "A", "promedio": "8.79"}, "26A0190055": {"nombre": "Santiago Castillo Sánchez", "semestre": "Segundo", "grupo": "A", "promedio": "8.64"}, "26A0190026": {"nombre": "Ana Paola Chablé García", "semestre": "Segundo", "grupo": "A", "promedio": "7.86"}, "26A0190064": {"nombre": "Alondra Abigail Chan Carrillo", "semestre": "Segundo", "grupo": "A", "promedio": "8.14"}, "26A0190054": {"nombre": "Jade Estefanía Chan Salvador", "semestre": "Segundo", "grupo": "A", "promedio": "8.64"}, "25A0190191": {"nombre": "Pedro Cruz Garrido", "semestre": "Segundo", "grupo": "A", "promedio": "8.14"}, "26A0190059": {"nombre": "José Luis Cruz Guzmán", "semestre": "Segundo", "grupo": "A", "promedio": "7.57"}, "26A0190060": {"nombre": "Kevin del Jesús Cruz Jiménez", "semestre": "Segundo", "grupo": "A", "promedio": "8.93"}, "26A0190063": {"nombre": "Miryam Cristel Cruz Ramos", "semestre": "Segundo", "grupo": "A", "promedio": "8.07"}, "26A0190061": {"nombre": "Jade Yorley Cumplido Laynez", "semestre": "Segundo", "grupo": "A", "promedio": "8.93"}, "26A0190062": {"nombre": "Jeshua Emiliano Cupil Mendoza", "semestre": "Segundo", "grupo": "A", "promedio": "7.93"}, "26A0190072": {"nombre": "Katerine Aylin Dsip Medel", "semestre": "Segundo", "grupo": "A", "promedio": "9.14"}, "26A0190070": {"nombre": "Mitzel del Carmen Escalante Castro", "semestre": "Segundo", "grupo": "A", "promedio": "9.79"}, "26A0190071": {"nombre": "Rafael Alexander Escofie Morales", "semestre": "Segundo", "grupo": "A", "promedio": "8.64"}, "26A0190257": {"nombre": "Josúe Rafael Flores Gómez", "semestre": "Segundo", "grupo": "A", "promedio": "8.57"}, "26A0190259": {"nombre": "Dulce Paulette Gamboa Figueroa", "semestre": "Segundo", "grupo": "A", "promedio": "9.14"}, "26A0190258": {"nombre": "Debanhi Itatí García Alejo", "semestre": "Segundo", "grupo": "A", "promedio": "8.64"}, "26A0190261": {"nombre": "Francisco Javier García Segovia", "semestre": "Segundo", "grupo": "A", "promedio": "8.57"}, "26A0190267": {"nombre": "Cristal Mística Gómez López", "semestre": "Segundo", "grupo": "A", "promedio": "9.43"}, "26A0190263": {"nombre": "Reyna Esmeralda Gómez López", "semestre": "Segundo", "grupo": "A", "promedio": "8.57"}, "26A0190264": {"nombre": "Diego Gómez Magaña", "semestre": "Segundo", "grupo": "A", "promedio": "8.71"}, "26A0190265": {"nombre": "José Andrés Govea Villarreal", "semestre": "Segundo", "grupo": "B", "promedio": "9.57"}, "26A0190253": {"nombre": "Nahomí Sofía Guzmán Cardeño", "semestre": "Segundo", "grupo": "B", "promedio": "9.71"}, "26A0190266": {"nombre": "Kevin Manuel Guzmán Zubieta", "semestre": "Segundo", "grupo": "B", "promedio": "9.79"}, "26A0190085": {"nombre": "Cristo Gael Hernández Ángel", "semestre": "Segundo", "grupo": "B", "promedio": "8.79"}, "26A0190270": {"nombre": "Bárbara Sophia Hernández Hernández", "semestre": "Segundo", "grupo": "B", "promedio": "8.93"}, "26A0190090": {"nombre": "Brallan Antonio Hernández Ibarias", "semestre": "Segundo", "grupo": "B", "promedio": "8.21"}, "26A0190089": {"nombre": "Camila Isabella Hernández López", "semestre": "Segundo", "grupo": "B", "promedio": "8.86"}, "26A0190087": {"nombre": "Grettel Paola Jiménez López", "semestre": "Segundo", "grupo": "B", "promedio": "8.57"}, "26A0480051": {"nombre": "Frida Paola Jiménez Paredes", "semestre": "Segundo", "grupo": "B", "promedio": "8.93"}, "26A0190118": {"nombre": "Karla Alejandra Laguna Torrez", "semestre": "Segundo", "grupo": "B", "promedio": "8.07"}, "26A0190157": {"nombre": "Edwin Jaddiel Laines Gutiérrez", "semestre": "Segundo", "grupo": "B", "promedio": "7.29"}, "26A0190158": {"nombre": "Silvia Marcelina Laines Paracero", "semestre": "Segundo", "grupo": "B", "promedio": "9.64"}, "26A0190156": {"nombre": "Andrea Cristel Lara Gómez", "semestre": "Segundo", "grupo": "B", "promedio": "8.43"}, "26A0190119": {"nombre": "Brayan LÍzcano Cruz", "semestre": "Segundo", "grupo": "B", "promedio": "7.64"}, "26A0190125": {"nombre": "Jonathan de Jesús Lízcano Rodríguez", "semestre": "Segundo", "grupo": "B", "promedio": "8.29"}, "26A0190126": {"nombre": "Valeria del Carmen López Beltrán", "semestre": "Segundo", "grupo": "B", "promedio": "9.29"}, "26A0190121": {"nombre": "Gertrudis Darinne López Cabrera", "semestre": "Segundo", "grupo": "B", "promedio": "7.71"}, "26A0190122": {"nombre": "Juan Diego López Camacho", "semestre": "Segundo", "grupo": "B", "promedio": "7.79"}, "26A0190123": {"nombre": "Karla Mireya López Cornelio", "semestre": "Segundo", "grupo": "B", "promedio": "9.93"}, "26A0190124": {"nombre": "Ricardo López Cruz", "semestre": "Segundo", "grupo": "B", "promedio": "9.57"}, "26A0190127": {"nombre": "Karen Cristhel López Espinosa", "semestre": "Segundo", "grupo": "B", "promedio": "8.86"}, "26A0190128": {"nombre": "Luisa Victoria López González", "semestre": "Segundo", "grupo": "B", "promedio": "8.36"}, "26A0190129": {"nombre": "Miguel Alejandro López Hernández", "semestre": "Segundo", "grupo": "B", "promedio": "8.21"}, "26A0190132": {"nombre": "José Manuel López Larraga", "semestre": "Segundo", "grupo": "B", "promedio": "7.5"}, "26A0190130": {"nombre": "Julia del Carmen López Laynes", "semestre": "Segundo", "grupo": "B", "promedio": "9.21"}, "26A0190131": {"nombre": "Karla Yanet López López", "semestre": "Segundo", "grupo": "B", "promedio": "8.64"}, "26A0190133": {"nombre": "Cecilia Vianey López Mendoza", "semestre": "Segundo", "grupo": "B", "promedio": "7.43"}, "26A0190134": {"nombre": "Naomy López Moreno", "semestre": "Segundo", "grupo": "B", "promedio": "9.43"}, "26A0190135": {"nombre": "Alejandro López Rosales", "semestre": "Segundo", "grupo": "C", "promedio": "7.43"}, "26A0190103": {"nombre": "Andrea Jacqueline López Vázquez", "semestre": "Segundo", "grupo": "B", "promedio": "9.21"}, "26A0190138": {"nombre": "Rosa del Carmen López Vázquez", "semestre": "Segundo", "grupo": "B", "promedio": "9.43"}, "26A0190139": {"nombre": "Martha Teresa Luna Aguilar", "semestre": "Segundo", "grupo": "B", "promedio": "9.21"}, "26A0190140": {"nombre": "David Luna Damián", "semestre": "Segundo", "grupo": "B", "promedio": "9.36"}, "26A0190141": {"nombre": "Wendy Yudith Luna Ramírez", "semestre": "Segundo", "grupo": "B", "promedio": "7.36"}, "26A0190143": {"nombre": "Karen Iveth Madrigal Escobedo", "semestre": "Segundo", "grupo": "B", "promedio": "7.71"}, "26A0190142": {"nombre": "Ángel Uriel Magaña Chávez", "semestre": "Segundo", "grupo": "B", "promedio": "8.5"}, "26A0190144": {"nombre": "José Jesús Marín Rivera", "semestre": "Segundo", "grupo": "B", "promedio": "8"}, "26A0190149": {"nombre": "Junior Adonay Mejía Gutiérrez", "semestre": "Segundo", "grupo": "B", "promedio": "8.93"}, "26A0190150": {"nombre": "José Manuel Méndez Pérez", "semestre": "Segundo", "grupo": "B", "promedio": "8.5"}, "26A0190146": {"nombre": "Margarita Guadalupe Mendoza Aguilar", "semestre": "Segundo", "grupo": "B", "promedio": "9.43"}, "26A0190147": {"nombre": "María Belén Mendoza Gómez", "semestre": "Segundo", "grupo": "B", "promedio": "7.43"}, "26A0190148": {"nombre": "Carolina del Carmen Mendoza Guzmán", "semestre": "Segundo", "grupo": "B", "promedio": "8.79"}, "26A0190151": {"nombre": "Audomaro Mendoza Vázquez", "semestre": "Segundo", "grupo": "C", "promedio": "7"}, "26A0480080": {"nombre": "José Eduardo Mendoza Zetina", "semestre": "Segundo", "grupo": "B", "promedio": "9.36"}, "26A0190269": {"nombre": "Jesús Fabián Morales Osorio", "semestre": "Segundo", "grupo": "C", "promedio": "6.5"}, "26A0190154": {"nombre": "José Saúl Morales Pech", "semestre": "Segundo", "grupo": "C", "promedio": "7.64"}, "26A0190153": {"nombre": "Grettell de la Cruz Morales Pérez", "semestre": "Segundo", "grupo": "C", "promedio": "8.93"}, "26A0190184": {"nombre": "Romina Sherlyn Olán Luna", "semestre": "Segundo", "grupo": "C", "promedio": "8.79"}, "26A0190183": {"nombre": "Noé Atilano Olán Ramos", "semestre": "Segundo", "grupo": "C", "promedio": "8.79"}, "26A0190182": {"nombre": "Erick Ortiz Laines", "semestre": "Segundo", "grupo": "C", "promedio": "8.5"}, "26A0190181": {"nombre": "Miguel Ortiz Laines", "semestre": "Segundo", "grupo": "C", "promedio": "9.07"}, "26A0190180": {"nombre": "Hebert Alejandro Ortiz Nah", "semestre": "Segundo", "grupo": "C", "promedio": "7.86"}, "26A0190185": {"nombre": "Brandon Leonardo Ortiz Pérez", "semestre": "Segundo", "grupo": "C", "promedio": "6.71"}, "26A0190273": {"nombre": "Mariana Guadalupe Pérez Castro", "semestre": "Segundo", "grupo": "A", "promedio": "8.29"}, "26A0190167": {"nombre": "Ángel Eduardo Pérez Chablé", "semestre": "Segundo", "grupo": "C", "promedio": "8"}, "26A0190169": {"nombre": "María Paula Pérez Figueroa", "semestre": "Segundo", "grupo": "C", "promedio": "8.93"}, "26A0190170": {"nombre": "Gerardo Jesús Pérez Gómez", "semestre": "Segundo", "grupo": "C", "promedio": "9.07"}, "26A0190172": {"nombre": "Jennyfer Lizbeth Pérez López", "semestre": "Segundo", "grupo": "C", "promedio": "9.14"}, "26A0190171": {"nombre": "María José Pérez López", "semestre": "Segundo", "grupo": "C", "promedio": "8.93"}, "26A0190175": {"nombre": "Gladis Lizeth Pérez Moreno", "semestre": "Segundo", "grupo": "C", "promedio": "8.36"}, "26A0190176": {"nombre": "Yulissa del Carmen Pérez Moreno", "semestre": "Segundo", "grupo": "C", "promedio": "8.79"}, "26A0190173": {"nombre": "Aracely Pérez Mosqueda", "semestre": "Segundo", "grupo": "C", "promedio": "8.57"}, "26A0190215": {"nombre": "José María Ramírez Sánchez", "semestre": "Segundo", "grupo": "C", "promedio": "8.86"}, "26A0190211": {"nombre": "Kareny Kristel Robles López", "semestre": "Segundo", "grupo": "C", "promedio": "9.29"}, "26A0190210": {"nombre": "Irene Cristhel Robles Pérez", "semestre": "Segundo", "grupo": "C", "promedio": "9.21"}, "26A0190212": {"nombre": "David Rodríguez García", "semestre": "Segundo", "grupo": "", "promedio": "6.71"}, "26A0190219": {"nombre": "José Miguel Salvador Marín", "semestre": "Segundo", "grupo": "C", "promedio": "8.14"}, "26A0190209": {"nombre": "Itziyany Sánchez Canché", "semestre": "Segundo", "grupo": "C", "promedio": "9"}, "26A0190206": {"nombre": "Jesús Andrés Sánchez Guzmán", "semestre": "Segundo", "grupo": "C", "promedio": "8.14"}, "26A0190205": {"nombre": "Diego Emmanuel Sánchez López", "semestre": "Segundo", "grupo": "C", "promedio": "7.07"}, "26A0190204": {"nombre": "Aaron Santiago Sánchez Mendoza", "semestre": "Segundo", "grupo": "C", "promedio": "7.43"}, "26A0190220": {"nombre": "Diana Cristel Sánchez Ólan", "semestre": "Segundo", "grupo": "C", "promedio": "8.86"}, "26A0190221": {"nombre": "Josafat Emmanuel Sánchez Sánchez", "semestre": "Segundo", "grupo": "C", "promedio": "8.57"}, "26A0190208": {"nombre": "Karla Adriana Sandoval Escoffie", "semestre": "Segundo", "grupo": "C", "promedio": "7.86"}, "26A0190207": {"nombre": "Ivanna Sarao Gutiérrez", "semestre": "Segundo", "grupo": "C", "promedio": "8.71"}, "26A0190216": {"nombre": "Carla Cecilia Suárez Hidalgo", "semestre": "Segundo", "grupo": "C", "promedio": "9.21"}, "26A0190243": {"nombre": "Jesús Manuel Toache Laynes", "semestre": "Segundo", "grupo": "C", "promedio": "7.43"}, "26A0190242": {"nombre": "Paola Torres Graff", "semestre": "Segundo", "grupo": "C", "promedio": "8.86"}, "26A0190239": {"nombre": "María Belén Vázquez Collado", "semestre": "Segundo", "grupo": "C", "promedio": "8.86"}, "26A0190234": {"nombre": "Gael de Jesús Ventura García", "semestre": "Segundo", "grupo": "C", "promedio": "7.64"}, "26A0190231": {"nombre": "Marcela Zambrano Avendaño", "semestre": "Segundo", "grupo": "C", "promedio": "8.07"}, "26A0190232": {"nombre": "Bernando de Jesús Zenteno López", "semestre": "Segundo", "grupo": "C", "promedio": "6.93"}, "26A0190233": {"nombre": "Edwin Alexis Zenteno Martínez", "semestre": "Segundo", "grupo": "C", "promedio": "7.86"}, "25A0190184": {"nombre": "Yuliana Guadalupe Aguilar Arroyo", "semestre": "Cuarto", "grupo": "C", "promedio": "9.05"}, "25A0190187": {"nombre": "Arumi Aguilar Ballina", "semestre": "Cuarto", "grupo": "A", "promedio": "7.86"}, "25B019E002": {"nombre": "Ingrid Abril Álvarez López", "semestre": "Cuarto", "grupo": "A", "promedio": "8.52"}, "25A0190186": {"nombre": "Raúl Eduardo Arcos Mendoza", "semestre": "Cuarto", "grupo": "C", "promedio": "8.62"}, "25A0190183": {"nombre": "Hugo René Arias Chan", "semestre": "Cuarto", "grupo": "A", "promedio": "6.98"}, "25A0190182": {"nombre": "Andrés Fernando Armenta Morales", "semestre": "Cuarto", "grupo": "A", "promedio": "7.55"}, "25A0190181": {"nombre": "Israel Jesús Avendaño Moroyoqui", "semestre": "Cuarto", "grupo": "B", "promedio": "7.83"}, "25A0190188": {"nombre": "Yorleth Anaira Balán Cruz", "semestre": "Cuarto", "grupo": "C", "promedio": "8.55"}, "24A0190255": {"nombre": "Vanessa del Carmen Cabrera Jiménez", "semestre": "Cuarto", "grupo": "C", "promedio": "8.31"}, "25A0190178": {"nombre": "María José Cabrera Yañez", "semestre": "Cuarto", "grupo": "B", "promedio": "8.79"}, "25A0190193": {"nombre": "Gerardo Cruz Medina", "semestre": "Cuarto", "grupo": "C", "promedio": "7.81"}, "25A0190232": {"nombre": "Kristal Guadalupe Damas Olán", "semestre": "Cuarto", "grupo": "C", "promedio": "8.33"}, "25A0190194": {"nombre": "Alan Alfredo Damián Pérez", "semestre": "Cuarto", "grupo": "C", "promedio": "8.86"}, "25A0190176": {"nombre": "Ana Rocío del Valle Méndez", "semestre": "Cuarto", "grupo": "B", "promedio": "7.9"}, "24A0190278": {"nombre": "Roel Alejandro Estrada Rivas", "semestre": "Cuarto", "grupo": "B", "promedio": "7.31"}, "25A0190195": {"nombre": "Amairani Fonz Lízcano", "semestre": "Cuarto", "grupo": "C", "promedio": "8.19"}, "25B019E001": {"nombre": "Erick José García López", "semestre": "Cuarto", "grupo": "B", "promedio": "8.79"}, "25A0190238": {"nombre": "Rodrigo Isaac García Pérez", "semestre": "Cuarto", "grupo": "C", "promedio": "7.62"}, "25A0190237": {"nombre": "Luis Emmanuel Guzmán González", "semestre": "Cuarto", "grupo": "C", "promedio": "9.02"}, "25A0190196": {"nombre": "Jesi Abigail Guzmán Pérez", "semestre": "Cuarto", "grupo": "C", "promedio": "7.81"}, "25A0190278": {"nombre": "Monserrath Joselín Hernández López", "semestre": "Cuarto", "grupo": "C", "promedio": "8.9"}, "25A0190239": {"nombre": "Belen Lizeth Jiménez Luna", "semestre": "Cuarto", "grupo": "A", "promedio": "7.36"}, "25A0190241": {"nombre": "Ángel Fernando Jiménez Torres", "semestre": "Cuarto", "grupo": "A", "promedio": "7.71"}, "25A0190177": {"nombre": "Natali Paloma Juárez Quen", "semestre": "Cuarto", "grupo": "C", "promedio": "7.88"}, "25A0190199": {"nombre": "Isaac Laines Hernández", "semestre": "Cuarto", "grupo": "A", "promedio": "7.26"}, "25A0190198": {"nombre": "Ángel Geovani Landero Cambrano", "semestre": "Cuarto", "grupo": "A", "promedio": "7.02"}, "25A0190299": {"nombre": "Sahori del Carmen Landero Gutiérrez", "semestre": "Cuarto", "grupo": "C", "promedio": "8.98"}, "25A0190293": {"nombre": "Camilo Eduardo Landero Sarao", "semestre": "Cuarto", "grupo": "B", "promedio": "8.31"}, "25A0190291": {"nombre": "Ana Paola Laynes Jiménez", "semestre": "Cuarto", "grupo": "C", "promedio": "9.1"}, "25A0190197": {"nombre": "Mitzaha Lízcano López", "semestre": "Cuarto", "grupo": "C", "promedio": "8.69"}, "25A0190243": {"nombre": "Verónica López Gómez", "semestre": "Cuarto", "grupo": "A", "promedio": "7.88"}, "25A0190315": {"nombre": "Luis Bryan López Gutiérrez", "semestre": "Cuarto", "grupo": "B", "promedio": "8.31"}, "25A0190303": {"nombre": "Ariadna del Jesús López López", "semestre": "Cuarto", "grupo": "C", "promedio": "8.52"}, "25A0190180": {"nombre": "Briseyda Alejandra López López", "semestre": "Cuarto", "grupo": "C", "promedio": "8.31"}, "25A0190200": {"nombre": "Getsemaní López Vázquez", "semestre": "Cuarto", "grupo": "A", "promedio": "9.31"}, "25A0190206": {"nombre": "Carla Paola Manzo Luna", "semestre": "Cuarto", "grupo": "A", "promedio": "9.21"}, "25A0190169": {"nombre": "Carlos Tadeo Marín García", "semestre": "Cuarto", "grupo": "B", "promedio": "9.02"}, "25A0190294": {"nombre": "Angela María Martínez Cambrano", "semestre": "Cuarto", "grupo": "C", "promedio": "9.6"}, "25A0190211": {"nombre": "Nissa Denisse Méndez Luna", "semestre": "Cuarto", "grupo": "C", "promedio": "7.45"}, "25A0190179": {"nombre": "Kenneth Jhiel Mendoza Cruz", "semestre": "Cuarto", "grupo": "B", "promedio": "7.12"}, "25A0190203": {"nombre": "Joseph de Jesús Mendoza Flores", "semestre": "Cuarto", "grupo": "B", "promedio": "9.48"}, "25A0190209": {"nombre": "Lázaro Jesús Mendoza Pérez", "semestre": "Cuarto", "grupo": "B", "promedio": "8.52"}, "25A0190204": {"nombre": "Daniela Montserrat Mendoza Vázquez", "semestre": "Cuarto", "grupo": "C", "promedio": "7.38"}, "25A8200007": {"nombre": "Heidy Jackeline Meza Sánchez", "semestre": "Cuarto", "grupo": "C", "promedio": "8.98"}, "25A0190207": {"nombre": "Nahomi Montalvo Malpica", "semestre": "Cuarto", "grupo": "B", "promedio": "7.21"}, "25A0190208": {"nombre": "Karla Guadalupe Morales Pech", "semestre": "Cuarto", "grupo": "B", "promedio": "7.38"}, "25A0390105": {"nombre": "Teresa Thairet Morales Saavedra", "semestre": "Cuarto", "grupo": "B", "promedio": "7.67"}, "25A0190048": {"nombre": "Eliud Moreno Rodríguez", "semestre": "Cuarto", "grupo": "B", "promedio": "9.48"}, "25A0190075": {"nombre": "Anette del Rosario Paniagua Cabrera", "semestre": "Cuarto", "grupo": "A", "promedio": "8.26"}, "25A0190066": {"nombre": "Abigail Pascual Cardozo", "semestre": "Cuarto", "grupo": "A", "promedio": "8.9"}, "25A0190058": {"nombre": "Bárbara Valeria Pérez Aguilar", "semestre": "Cuarto", "grupo": "C", "promedio": "9.33"}, "25A0190073": {"nombre": "Arleth Yuselmi Pérez Ascencio", "semestre": "Cuarto", "grupo": "A", "promedio": "9.14"}, "25A0190069": {"nombre": "Ángel Eduardo Pérez Figueroa", "semestre": "Cuarto", "grupo": "B", "promedio": "7.71"}, "25A0190072": {"nombre": "Eduardo Pérez Hernández", "semestre": "Cuarto", "grupo": "A", "promedio": "9.05"}, "25A0190218": {"nombre": "Manuel Ignacio Pérez Jiménez", "semestre": "Cuarto", "grupo": "B", "promedio": "8.4"}, "25A0190213": {"nombre": "José María Pérez López", "semestre": "Cuarto", "grupo": "A", "promedio": "7.67"}, "25A0190216": {"nombre": "Yahir Jesús Pérez López", "semestre": "Cuarto", "grupo": "A", "promedio": "7.98"}, "25A0190062": {"nombre": "Iván Alexander Polito Laines", "semestre": "Cuarto", "grupo": "C", "promedio": "9.57"}, "25A0190247": {"nombre": "Emily Prieto Hernández", "semestre": "Cuarto", "grupo": "A", "promedio": "9.4"}, "25A0190053": {"nombre": "Tila Natasha de Jerusalén Ramayo Granadillo", "semestre": "Cuarto", "grupo": "A", "promedio": "9.43"}, "25A0190310": {"nombre": "Daniela Ramírez López", "semestre": "Cuarto", "grupo": "A", "promedio": "9.43"}, "25A0190217": {"nombre": "Julián Ramos Méndez", "semestre": "Cuarto", "grupo": "A", "promedio": "8.71"}, "25A0190231": {"nombre": "Dulce María Rodríguez Arredondo", "semestre": "Cuarto", "grupo": "A", "promedio": "7.98"}, "25A0190067": {"nombre": "Elvis del Ángel Ruiz Camacho", "semestre": "Cuarto", "grupo": "C", "promedio": "8.71"}, "25A0190312": {"nombre": "Elisandro Ruiz Gutiérrez", "semestre": "Cuarto", "grupo": "A", "promedio": "9.17"}, "25A0190230": {"nombre": "Brisa Guadalupe Sánchez López", "semestre": "Cuarto", "grupo": "A", "promedio": "8.38"}, "25A0190221": {"nombre": "Emmanuel de Jesús Sánchez López", "semestre": "Cuarto", "grupo": "B", "promedio": "7.74"}, "25A0190228": {"nombre": "Diana Alejandra Sánchez Pech", "semestre": "Cuarto", "grupo": "C", "promedio": "9.1"}, "25A0190220": {"nombre": "Andrick Yahel Sánchez Vázquez", "semestre": "Cuarto", "grupo": "B", "promedio": "7.67"}, "25A0190290": {"nombre": "Melani Elizabeth Sánchez Velázquez", "semestre": "Cuarto", "grupo": "C", "promedio": "8.1"}, "25A0190226": {"nombre": "Daniel Santander Padilla", "semestre": "Cuarto", "grupo": "B", "promedio": "7.71"}, "25A0190314": {"nombre": "María Guadalupe Soberano Leyva", "semestre": "Cuarto", "grupo": "C", "promedio": "9.62"}, "24A0190261": {"nombre": "Juan Luis Toache Gutiérrez", "semestre": "Cuarto", "grupo": "B", "promedio": "7.6"}, "25A0190222": {"nombre": "Yara Paola Torres Luna", "semestre": "Cuarto", "grupo": "B", "promedio": "9.05"}, "25A0190297": {"nombre": "Yazmín Torrez Mendoza", "semestre": "Cuarto", "grupo": "A", "promedio": "9.31"}, "25A0190292": {"nombre": "Camila Valenzuela Cruz", "semestre": "Cuarto", "grupo": "B", "promedio": "9.38"}, "25A0190298": {"nombre": "Sherlyn Valenzuela Díaz", "semestre": "Cuarto", "grupo": "A", "promedio": "9.17"}, "25A0190296": {"nombre": "Danae de Jesús Vázquez Domínguez", "semestre": "Cuarto", "grupo": "B", "promedio": "9.26"}, "25A0190225": {"nombre": "Jhojan Snelders Zambrano Avendaño", "semestre": "Cuarto", "grupo": "C", "promedio": "7.98"}, "25A0190227": {"nombre": "Alberto Yehudi Zamudio Reyes", "semestre": "Cuarto", "grupo": "B", "promedio": "9.05"}, "25A0190304": {"nombre": "Karla Lisset Zetina Beltrán", "semestre": "Cuarto", "grupo": "C", "promedio": "8.55"}}
+;
+const LOGO    = 'data:image/png;base64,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';
+
+const SERIES = [
+  { id:'qb',  icon:'🔬', nombre:'Químico-Biológico',                desc:'Medicina, Biología, Química, Enfermería...' },
+  { id:'ea',  icon:'📊', nombre:'Económico-Administrativo',         desc:'Contabilidad, Administración, Economía...' },
+  { id:'hcs', icon:'📖', nombre:'Humanidades y Ciencias Sociales',  desc:'Derecho, Pedagogía, Psicología, Historia...' },
+];
+const CAPACITACIONES = [
+  { id:'tic', icon:'💻', nombre:'Tecnología de la Información y Comunicación', desc:'Programación, Redes, Diseño Digital...' },
+  { id:'emp', icon:'🚀', nombre:'Emprendimiento',          desc:'Negocios, Innovación, Proyectos productivos...' },
+  { id:'dc',  icon:'🤝', nombre:'Desarrollo Comunitario',  desc:'Trabajo social, Salud comunitaria, Servicio...' },
+];
+const MEDALLAS    = ['🥇','🥈','🥉'];
+const RANK_LABELS = ['1° Mayor deseo','2° Segunda opción','3° Tercera opción'];
+const SHEETS_URL  = 'https://script.google.com/macros/s/AKfycbyzoNSRlDFIa0Pa7kHzG5P3cMoLDCgw0l6sjRf5c43NW3vCrJNMY_IgxtUoEOKY0fIQ/exec';
+const LS_KEY      = 'cobatab_respondidos_2026B';
+
+// ── ESTADO ─────────────────────────────────────────────────────
+let alumno      = null;
+let ranking     = [null, null, null];
+let opciones    = [];
+let yaEnviado   = false;
+let debTimer    = null;
+
+// ── LOGO ───────────────────────────────────────────────────────
+document.getElementById('logo-img').src  = LOGO;
+document.getElementById('logo-form').src = LOGO;
+
+// ── PARTÍCULAS ─────────────────────────────────────────────────
+(function() {
+  const cont   = document.getElementById('particles');
+  const colores = ['#C8972A','#9B1B30','#ffffff','#2c5f8a','#1a7a4a'];
+  for (let i = 0; i < 16; i++) {
+    const p = document.createElement('div');
+    p.className = 'particle';
+    const s = Math.random()*55+18;
+    p.style.cssText = `width:${s}px;height:${s}px;left:${Math.random()*100}%;`
+      +`background:${colores[i%colores.length]};`
+      +`animation-duration:${Math.random()*18+10}s;`
+      +`animation-delay:${Math.random()*14}s;`;
+    cont.appendChild(p);
+  }
+})();
+
+// ── LOCALSTORAGE ───────────────────────────────────────────────
+function lsYaRespondio(mat) {
+  try { const d = JSON.parse(localStorage.getItem(LS_KEY)||'{}'); return !!d[mat]; }
+  catch(e) { return false; }
+}
+function lsMarcar(mat) {
+  try {
+    const d = JSON.parse(localStorage.getItem(LS_KEY)||'{}');
+    d[mat] = new Date().toISOString();
+    localStorage.setItem(LS_KEY, JSON.stringify(d));
+  } catch(e) {}
+}
+
+// ── PANTALLAS ──────────────────────────────────────────────────
+function mostrar(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo(0,0);
+}
+
+// ── INPUT MATRÍCULA ────────────────────────────────────────────
+function onInput() {
+  const val   = document.getElementById('mat-input').value.trim().toUpperCase();
+  const prev  = document.getElementById('alumno-preview');
+  const err   = document.getElementById('mat-error');
+  const btn   = document.getElementById('btn-continuar');
+
+  clearTimeout(debTimer);
+  err.classList.remove('show');
+  prev.classList.remove('show');
+  btn.disabled = true;
+  btn.textContent = 'Continuar al formulario →';
+  alumno = null;
+
+  if (!ALUMNOS[val]) {
+    if (val.length >= 10) {
+      err.textContent = '⚠ Matrícula no encontrada. Verifica e intenta de nuevo.';
+      err.classList.add('show');
+    }
+    return;
+  }
+
+  // Alumno encontrado
+  const a = ALUMNOS[val];
+  alumno = { matricula: val, ...a };
+  document.getElementById('prev-nombre').textContent   = a.nombre;
+  document.getElementById('prev-semestre').textContent = a.semestre + ' Semestre';
+  document.getElementById('prev-grupo').textContent    = a.grupo;
+  document.getElementById('prev-promedio').textContent = a.promedio;
+  prev.classList.add('show');
+
+  // Verificar localmente primero
+  if (lsYaRespondio(val)) {
+    err.textContent = '⛔ Esta matrícula ya registró su elección. Solo se permite una respuesta.';
+    err.classList.add('show');
+    return;
+  }
+
+  // Verificar en Sheets (con debounce)
+  btn.textContent = '🔍 Verificando...';
+  debTimer = setTimeout(() => verificarSheets(val), 700);
+}
+
+async function verificarSheets(mat) {
+  const err = document.getElementById('mat-error');
+  const btn = document.getElementById('btn-continuar');
+  try {
+    const r = await fetch(SHEETS_URL + '?matricula=' + encodeURIComponent(mat));
+    const d = await r.json();
+    // Ignorar si el input ya cambió
+    const actual = document.getElementById('mat-input').value.trim().toUpperCase();
+    if (actual !== mat) return;
+    if (d.respondido) {
+      lsMarcar(mat);
+      err.textContent = '⛔ Esta matrícula ya registró su elección. Solo se permite una respuesta.';
+      err.classList.add('show');
+      btn.disabled = true;
+      btn.textContent = 'Continuar al formulario →';
+    } else {
+      err.classList.remove('show');
+      btn.disabled = false;
+      btn.textContent = 'Continuar al formulario →';
+    }
+  } catch(e) {
+    // Sin red — confiar en localStorage
+    const actual = document.getElementById('mat-input').value.trim().toUpperCase();
+    if (actual !== mat) return;
+    btn.disabled = false;
+    btn.textContent = 'Continuar al formulario →';
+  }
+}
+
+// ── CONTINUAR ──────────────────────────────────────────────────
+function continuar() {
+  if (!alumno || yaEnviado) return;
+
+  const esCuarto = alumno.semestre === 'Cuarto';
+  opciones = esCuarto ? SERIES : CAPACITACIONES;
+  ranking  = [null, null, null];
+
+  document.getElementById('form-nombre').textContent   = alumno.nombre;
+  document.getElementById('form-semestre').textContent = alumno.semestre + ' Semestre';
+  document.getElementById('form-grupo').textContent    = alumno.grupo;
+  document.getElementById('form-promedio').textContent = 'Promedio: ' + alumno.promedio;
+
+  const tipoBadge = document.getElementById('tipo-badge-wrap');
+  if (esCuarto) {
+    tipoBadge.innerHTML = '<div class="tipo-badge tipo-series">📘 Series académicas – 4to Semestre</div>';
+    document.getElementById('sec-titulo').textContent      = '¿Qué serie te gustaría cursar?';
+    document.getElementById('instruccion-txt').textContent = 'Ordena las series de mayor a menor preferencia. Primero elige tu 1ª opción, luego la 2ª y la 3ª.';
+  } else {
+    tipoBadge.innerHTML = '<div class="tipo-badge tipo-capacitacion">🎓 Capacitaciones – 2do Semestre</div>';
+    document.getElementById('sec-titulo').textContent      = '¿Qué capacitación te gustaría tomar?';
+    document.getElementById('instruccion-txt').textContent = 'Ordena las capacitaciones de mayor a menor preferencia. Primero elige tu 1ª opción, luego la 2ª y la 3ª.';
+  }
+
+  renderOpciones();
+  mostrar('screen-form');
+}
+
+// ── RENDERIZAR OPCIONES ────────────────────────────────────────
+function renderOpciones() {
+  const cont = document.getElementById('opciones');
+  cont.innerHTML = '';
+
+  opciones.forEach(function(op, idx) {
+    const rk  = ranking.indexOf(idx);
+    const div = document.createElement('div');
+    div.className = 'opcion' + (rk >= 0 ? ' r'+(rk+1) : '');
+
+    const badgeCls = rk >= 0 ? 'rank-badge rb-'+(rk+1) : 'rank-badge rb-empty';
+    const badgeTxt = rk >= 0 ? MEDALLAS[rk] : '+';
+    const desc     = rk >= 0 ? RANK_LABELS[rk] : op.desc;
+
+    div.innerHTML =
+      '<div class="'+badgeCls+'">'+badgeTxt+'</div>'+
+      '<div class="op-icon">'+op.icon+'</div>'+
+      '<div><div class="op-nombre">'+op.nombre+'</div><div class="op-desc">'+desc+'</div></div>';
+
+    div.addEventListener('click', function() { toggleOpcion(idx); });
+    cont.appendChild(div);
+  });
+
+  // Progreso
+  ['p0','p1','p2'].forEach(function(id, i) {
+    const el = document.getElementById(id);
+    el.className = 'prog-item' + (ranking[i] !== null ? ' p'+(i+1) : '');
+  });
+
+  document.getElementById('btn-enviar').disabled = ranking.includes(null);
+}
+
+function toggleOpcion(idx) {
+  const pos = ranking.indexOf(idx);
+  if (pos >= 0) {
+    ranking[pos] = null;
+  } else {
+    const libre = ranking.indexOf(null);
+    if (libre >= 0) ranking[libre] = idx;
+  }
+  renderOpciones();
+}
+
+// ── ENVIAR ─────────────────────────────────────────────────────
+function enviar() {
+  if (ranking.includes(null) || yaEnviado) return;
+
+  const btn = document.getElementById('btn-enviar');
+  btn.disabled = true;
+  btn.textContent = '⏳ Guardando tu respuesta...';
+
+  const esCuarto = alumno.semestre === 'Cuarto';
+  const tipo     = esCuarto ? 'Series Académicas' : 'Capacitaciones';
+  const ahora    = new Date().toLocaleString('es-MX', {
+    day:'2-digit', month:'2-digit', year:'numeric',
+    hour:'2-digit', minute:'2-digit', second:'2-digit', hour12:true
+  });
+
+  const payload = {
+    fecha:    ahora,
+    matricula: alumno.matricula,
+    nombre:   alumno.nombre,
+    semestre: alumno.semestre,
+    grupo:    alumno.grupo,
+    promedio: alumno.promedio,
+    tipo:     tipo,
+    opcion1:  opciones[ranking[0]].nombre,
+    opcion2:  opciones[ranking[1]].nombre,
+    opcion3:  opciones[ranking[2]].nombre,
+  };
+
+  fetch(SHEETS_URL, {
+    method:'POST', mode:'no-cors',
+    headers:{'Content-Type':'application/json'},
+    body: JSON.stringify(payload)
+  }).catch(function(){});
+
+  // Marcar como respondido
+  yaEnviado = true;
+  lsMarcar(alumno.matricula);
+
+  // Pantalla éxito
+  document.getElementById('exito-nombre').textContent = alumno.nombre.split(' ')[0];
+  document.getElementById('exito-tipo').textContent   = tipo.toUpperCase();
+  const items = document.getElementById('exito-items');
+  items.innerHTML = '';
+  ranking.forEach(function(opIdx, rk) {
+    items.innerHTML += '<div class="exito-item"><span class="exito-rank">'+MEDALLAS[rk]+'</span><span>'+opciones[opIdx].nombre+'</span></div>';
+  });
+
+  mostrar('screen-exito');
+  console.log('Enviado:', payload);
+}
+
+// ── EVENTOS ────────────────────────────────────────────────────
+(function init() {
+  const inp = document.getElementById('mat-input');
+  inp.addEventListener('input',  onInput);
+  inp.addEventListener('change', onInput);
+  inp.addEventListener('keyup',  onInput);
+  inp.addEventListener('keydown', function(e) { if (e.key === 'Enter' && !document.getElementById('btn-continuar').disabled) continuar(); });
+
+  document.getElementById('btn-continuar').addEventListener('click',    continuar);
+  document.getElementById('btn-enviar').addEventListener('click',       enviar);
+})();
+</script>
+</body>
+</html>
